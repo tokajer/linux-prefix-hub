@@ -43,7 +43,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
-from ..core import db, paths
+from ..core import db, newprefix, paths
 from .base import HookResult, is_prefix, user_dir_for
 
 SOURCE = "generic"
@@ -119,6 +119,12 @@ def roots() -> list[Path]:
 
 def _scan(root: Path, depth: int) -> Iterator[Path]:
     """Game folders at or below `root`, at most `depth` levels down."""
+    # A folder we made runs its game in `pfx`, even when an older plain-wine
+    # setup left a complete game folder shape in the folder itself.
+    inner = root / newprefix.PREFIX_DIR
+    if (root / newprefix.MARKER).is_file() and is_prefix(inner):
+        yield inner
+        return
     if is_prefix(root):
         yield root
         return                      # the inside of one is not a place to look

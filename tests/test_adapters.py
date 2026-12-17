@@ -464,6 +464,22 @@ def test_generic_finds_hand_made_game_folders(isolated_home):
     assert skyrim["managed"] is False
 
 
+def test_generic_finds_our_pfx_below_a_leftover_game_folder(isolated_home):
+    """A folder we made that was once used as a plain-wine game folder
+    itself still runs its game in `pfx` -- that is the one to list."""
+    import json
+
+    from linux_prefix_hub.adapters import generic
+    from linux_prefix_hub.core import newprefix
+    folder = _make_prefix(isolated_home / "Games/BT-1")
+    _make_prefix(folder / "pfx")
+    write(folder / newprefix.MARKER, json.dumps({"name": "BT"}))
+
+    games = list(generic.iter_games())
+    assert [g["game_name"] for g in games] == ["BT"]
+    assert games[0]["prefix_path"] == str(folder / "pfx")
+
+
 def test_generic_skips_what_a_launcher_already_owns(isolated_home, tmp_path,
                                                     monkeypatch):
     """`~/Games/<slug>` is the Lutris default -- a hand-made folder has
