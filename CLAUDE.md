@@ -219,7 +219,7 @@ and never written again — the `migrated_from_json` flag in the DB's `meta`
 table, not the file's absence, is what says the import happened),
 (`config.json` keys: `install_dir`, `redirect_root`, `language`,
 `online_lookup`, `game_folders`, `ignore_paths`, `setup_done`,
-`background_tray`, `pending_redirects`, `hidden_games`,
+`background_tray`, `gamemode`, `pending_redirects`, `hidden_games`,
 `confirmed_lookups`, `game_options`, `prefix_root`,
 `update_check`/`update_notified`),
 `~/Games/linux-prefix-hub/{Games,prefix}/<Game>/` (moved game data and game

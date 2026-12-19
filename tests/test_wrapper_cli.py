@@ -829,3 +829,45 @@ def test_an_inherited_flag_does_not_block_the_handover(monkeypatch):
 
     assert m._reexec_gui() == 1        # no interpreter found in this test
     assert looked == ["looked"]        # but it did try, which is the point
+
+
+# --- GameMode -------------------------------------------------------------
+def _fake_gamemoderun(tmp_path):
+    run = tmp_path / "gamemoderun"
+    run.write_text("#!/bin/sh\nexec \"$@\"\n")
+    run.chmod(0o755)
+    return run
+
+
+def test_gamemode_is_off_by_default(tmp_path):
+    from linux_prefix_hub.core import wrapper
+    _fake_gamemoderun(tmp_path)
+    env = {"PATH": str(tmp_path)}
+    assert wrapper.with_gamemode(["game"], env) == ["game"]
+
+
+def test_gamemode_wraps_the_game_when_switched_on(tmp_path):
+    from linux_prefix_hub.core import db, wrapper
+    run = _fake_gamemoderun(tmp_path)
+    db.set_config("gamemode", True)
+    env = {"PATH": str(tmp_path)}
+    assert wrapper.with_gamemode(["game"], env) == [str(run), "game"]
+
+
+def test_gamemode_is_not_added_twice(tmp_path):
+    from linux_prefix_hub.core import db, wrapper
+    _fake_gamemoderun(tmp_path)
+    db.set_config("gamemode", True)
+    env = {"PATH": str(tmp_path),
+           "LD_PRELOAD": "/usr/lib/libgamemodeauto.so.0"}
+    assert wrapper.with_gamemode(["game"], env) == ["game"]
+    env = {"PATH": str(tmp_path)}
+    assert wrapper.with_gamemode(["/usr/bin/gamemoderun", "game"], env) == [
+        "/usr/bin/gamemoderun", "game"]
+
+
+def test_gamemode_missing_still_launches(tmp_path):
+    from linux_prefix_hub.core import db, wrapper
+    db.set_config("gamemode", True)
+    env = {"PATH": str(tmp_path)}
+    assert wrapper.with_gamemode(["game"], env) == ["game"]

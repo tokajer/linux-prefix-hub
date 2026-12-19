@@ -1106,6 +1106,7 @@ class SettingsDialog:
         page.add(self._new_folder_group())
         page.add(self._online_group())
         page.add(self._tray_group())
+        page.add(self._gamemode_group())
         page.add(self._remove_group())
         self._dialog.add(page)
 
@@ -1227,6 +1228,32 @@ class SettingsDialog:
 
     def _on_tray(self, _switch: Gtk.Switch, wanted: bool) -> bool:
         db.set_config("background_tray", bool(wanted))
+        return False              # let the switch draw the new state itself
+
+    def _gamemode_group(self) -> Adw.PreferencesGroup:
+        """Start connected games with GameMode."""
+        import shutil
+        group = Adw.PreferencesGroup(
+            title=_("When a game starts"),
+            description=_("GameMode asks your system for full performance "
+                          "while you play. Works for connected Steam and "
+                          "Heroic games and for game folders made here; "
+                          "Lutris has its own setting for it."))
+        row = Adw.ActionRow(title=esc(_("Start games with GameMode")))
+        installed = shutil.which("gamemoderun") is not None
+        if not installed:
+            row.set_subtitle(esc(_("GameMode is not installed.")))
+        switch = Gtk.Switch(valign=Gtk.Align.CENTER,
+                            active=installed and db.gamemode(),
+                            sensitive=installed)
+        switch.connect("state-set", self._on_gamemode)
+        row.add_suffix(switch)
+        row.set_activatable(False)
+        group.add(row)
+        return group
+
+    def _on_gamemode(self, _switch: Gtk.Switch, wanted: bool) -> bool:
+        db.set_config("gamemode", bool(wanted))
         return False              # let the switch draw the new state itself
 
     def _online_group(self) -> Adw.PreferencesGroup:

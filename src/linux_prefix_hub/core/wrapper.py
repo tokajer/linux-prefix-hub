@@ -14,6 +14,8 @@ Two shapes, same job:
 The wrapper is **read-only towards the game**: it observes, it does not change
 how the game runs. The only write it performs is re-applying redirections the
 user already asked for (self-heal), and that happens before the game starts.
+The one exception is GameMode, and only when the user switched it on: then
+the command is started behind `gamemoderun` (`with_gamemode`).
 Being invisible includes the environment: see `game_env`, which hands the game
 back exactly the environment it would have had without us in the chain.
 
@@ -25,6 +27,7 @@ from __future__ import annotations
 
 import contextlib
 import os
+import shutil
 import subprocess
 import sys
 from collections.abc import Callable
@@ -73,6 +76,26 @@ def game_env() -> dict[str, str] | None:
         else:
             del env[var]
     return env
+
+
+def with_gamemode(argv: list[str],
+                  env: dict[str, str] | None) -> list[str]:
+    """`argv` behind `gamemoderun`, if the user wants that and it is there.
+
+    Left alone when GameMode is already on the way in -- a user who had
+    `gamemoderun %command%` in their launch options before we came along.
+    """
+    try:
+        if not db.gamemode():
+            return argv
+        environ = os.environ if env is None else env
+        if ("libgamemodeauto" in environ.get("LD_PRELOAD", "")
+                or os.path.basename(argv[0]) == "gamemoderun"):
+            return argv
+        run = shutil.which("gamemoderun", path=environ.get("PATH"))
+        return [run, *argv] if run else argv
+    except Exception:
+        return argv
 
 
 def _entry_from_context(ctx: dict[str, Any],
@@ -206,8 +229,10 @@ def main(argv: list[str]) -> int:
         print(f"wrapper: skipping detection ({exc})", file=sys.stderr)
         ctx = None
 
+    env = game_env()
+    command = with_gamemode(argv, env)
     return observed(ctx,
-                    lambda: subprocess.run(argv, env=game_env()).returncode)
+                    lambda: subprocess.run(command, env=env).returncode)
 
 
 def hook(phase: str, source: str, app_id: str) -> int:

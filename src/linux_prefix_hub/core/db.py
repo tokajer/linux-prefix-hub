@@ -187,6 +187,11 @@ def background_tray() -> bool:
     return True if value is None else bool(value)
 
 
+def gamemode() -> bool:
+    """Should the wrapper start games through `gamemoderun`? Default off."""
+    return bool(load_config().get("gamemode"))
+
+
 def game_key(source: str, app_id: str) -> str:
     """The identity a game has before it has a folder.
 

@@ -867,7 +867,8 @@ def _tail(text: str) -> str:
 
 def run(directory: str | Path, argv: list[str], engine: str = "",
         cwd: str | Path | None = None, capture: bool = True,
-        extra_env: dict[str, str] | None = None) -> PrefixResult:
+        extra_env: dict[str, str] | None = None,
+        gamemode: bool = False) -> PrefixResult:
     """Start a program in this folder and wait for it to finish.
 
     Waits on purpose: everything this is used for -- setting the folder up,
@@ -882,6 +883,8 @@ def run(directory: str | Path, argv: list[str], engine: str = "",
 
     `extra_env` is what the user asked this game to run with -- see
     `launch()`. It goes on top, because that is the whole point of it.
+    `gamemode` is for the game only, never for an installer or the
+    settings: `wrapper.with_gamemode` decides whether it applies.
     """
     folder = Path(directory)
     if is_native(list(argv)):
@@ -900,6 +903,9 @@ def run(directory: str | Path, argv: list[str], engine: str = "",
                                          "any more."))
         command, env = _command(chosen, folder, list(argv))
     env.update(extra_env or {})
+    if gamemode:
+        from . import wrapper
+        command = wrapper.with_gamemode(command, env)
     try:
         done = subprocess.run(command, env=env, cwd=str(cwd or folder),
                               capture_output=capture, text=capture,
@@ -1156,7 +1162,8 @@ def launch(directory: str | Path,
 
     def start() -> int:
         outcome["result"] = run(folder, [str(chosen)], cwd=chosen.parent,
-                                capture=False, extra_env=extra)
+                                capture=False, extra_env=extra,
+                                gamemode=True)
         outcome["ran"] = _wait_until_idle(prefix)
         return int(outcome["result"].get("code") or 0)
 

@@ -947,3 +947,28 @@ def test_a_hand_made_folder_is_left_untouched_apart_from_the_copy(
     # options.
     assert gameopts.turn_off(game).ok
     assert newprefix.private_build_for(game) is not None
+
+
+def test_gamemode_starts_the_game_but_not_the_setup(tmp_path, monkeypatch):
+    import shutil
+
+    from linux_prefix_hub.core import db, newprefix
+    which = shutil.which
+    folder = _made(tmp_path, monkeypatch, "Camelot")
+    monkeypatch.setattr(shutil, "which", which)
+    launcher = tmp_path / "AppImages/eden.appimage"
+    write(launcher, "#!/bin/sh\n")
+    bindir = tmp_path / "bin"
+    run = bindir / "gamemoderun"
+    write(run, "#!/bin/sh\nexec \"$@\"\n")
+    run.chmod(0o755)
+    monkeypatch.setenv("PATH", str(bindir))
+    monkeypatch.setattr(newprefix, "_wait_until_idle", lambda _p: True)
+    db.set_config("gamemode", True)
+
+    calls = _fake_run(monkeypatch)
+    assert newprefix.launch(folder, launcher).ok
+    assert calls[0][0] == [str(run), str(launcher)]
+
+    newprefix.run(folder, [str(launcher)])
+    assert calls[1][0] == [str(launcher)]
